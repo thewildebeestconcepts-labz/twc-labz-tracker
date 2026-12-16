@@ -6700,8 +6700,15 @@ function copyToClipboard_(text) {
 
 /* ===================================================================
  * INIT
- * =================================================================== */
-document.addEventListener('DOMContentLoaded', function () {
+ * ===================================================================
+ * When app.js is loaded via <script src="GAS_URL?action=javascript">,
+ * the GAS redirect takes time. By the time the script executes,
+ * DOMContentLoaded may have ALREADY fired — so the event listener
+ * never runs and boot() is never called (the login form stays hidden
+ * → dark page). The readyState check handles both cases: if the DOM
+ * is still loading, wait for the event; if it's already loaded
+ * (interactive/complete), run init immediately. */
+function initApp_() {
   // Apply the persisted theme BEFORE any rendering so the first paint
   // already matches the user's preference (no flash of light-then-dark).
   loadTheme();
@@ -6722,4 +6729,12 @@ document.addEventListener('DOMContentLoaded', function () {
     };
   }
   boot();
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp_);
+} else {
+  // DOM already loaded (app.js was loaded dynamically after DOMContentLoaded,
+  // e.g. via <script src> from GAS ?action=javascript). Run init immediately.
+  initApp_();
+}
